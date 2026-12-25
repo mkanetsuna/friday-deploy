@@ -27,6 +27,7 @@ jobs:
         with:
           path: dist
   publish:
+    if: vars.PAGES_WORKFLOW == 'true'
     needs: test
     runs-on: ubuntu-latest
     permissions:

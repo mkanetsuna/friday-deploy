@@ -30,4 +30,8 @@ npx playwright install chromium --only-shell
 npm run e2e
 ```
 
-main への push で GitHub Actions が Vitest と Playwright を実行し、成功後に dist を GitHub Pages へ公開します。初回オンライン起動で Service Worker のキャッシュが完成するとオフラインで遊べます。更新が反映されない場合はゲームのタブをすべて閉じて開き直してください。
+現在の公開元は main の docs/ です。変更時はビルド後に `node publish.mjs` で docs/ に同期し、`npm run e2e` で確認してからコミットします。GitHub Pages が push 後に公開します。
+
+GitHub Actions のワークフローも同梱しています。Actions が利用可能な場合は main への push で Vitest と Playwright を実行します。テスト通過後の自動デプロイに切り替えるには、Pages の公開元を GitHub Actions にし、リポジトリ変数 PAGES_WORKFLOW を true にしてワークフローを手動実行します。
+
+初回オンライン起動で Service Worker のキャッシュが完成するとオフラインで遊べます。更新が反映されない場合はゲームのタブをすべて閉じて開き直してください。
