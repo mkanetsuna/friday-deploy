@@ -1,72 +1,13 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>金曜デプロイ！</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#090c1c;color:#f4f4ff;font:16px system-ui;display:grid;place-items:center;min-height:100svh;padding:18px}main{width:min(780px,100%);min-width:0}header,footer,.stats{display:flex;justify-content:space-between;align-items:center}header{margin-bottom:16px}h1{font-size:clamp(21px,4vw,31px);margin:0;letter-spacing:.04em}i{color:#ffbd63;font:bold 14px monospace}section{overflow:hidden;border:2px solid #494c77;background:#14172e;border-radius:14px;box-shadow:0 18px 80px #32256a44}canvas{width:100%;display:block;image-rendering:pixelated}.stats{padding:14px 7%;background:#1e2141;color:#b9bcdd;font:bold 12px monospace;letter-spacing:1px}b{display:block;color:white;font-size:23px;margin-top:3px}#time,#typed{color:#62fbd0}#combo{color:#ffbd63}#bar{height:4px;background:#62fbd0;transform-origin:left}.play{text-align:center;padding:28px 6px 32px}#msg{color:#c4c6e8;font-weight:600;min-height:26px}#word{font:bold clamp(24px,6vw,48px) monospace;margin:17px auto 24px;letter-spacing:.02em}button{color:#101629;background:#62fbd0;border:none;font:bold 16px monospace;border-radius:6px;padding:13px 25px;box-shadow:0 4px #239482;cursor:pointer}button:hover{filter:brightness(1.1)}footer{font-size:13px;color:#adafcb;margin-top:18px;gap:10px}#hint{line-height:48px;color:#aaaed2;font-size:14px}.bad{animation:shake .17s}@keyframes shake{30%{transform:translateX(6px);color:#ff6683}70%{transform:translateX(-6px);color:#ff6683}}[hidden]{display:none}
-</style>
-<main><header><h1>金曜デプロイ！</h1><i>FRI &nbsp;17:59</i></header>
-<section><canvas width="320" height="84" aria-label="夕暮れのオフィスでキーボードを叩く猫"></canvas>
-<div class="stats"><div>TIME<b id="time">30.0</b></div><div>SCORE<b id="score">0</b></div><div>COMBO<b id="combo">0</b></div><div>BEST<b id="best">0</b></div></div><div id="bar"></div>
-<div class="play"><div id="msg">定時まであと30秒。英単語を打って猫を帰そう！</div>
-<div id="word"><span id="typed"></span><span id="rest">ready?</span></div>
-<button id="start">▶ スタート　[Space]</button><div id="hint" hidden>英数入力でタイプ ・ ミスでコンボ解除</div></div></section>
-<footer><span>10単語で定時退社 ／ 15単語で伝説のエンジニア</span><span>PC推奨</span></footer></main>
-<script>
-const $=id=>document.getElementById(id),c=document.querySelector('canvas').getContext('2d')
-let live=false,end=0,points=0,count=0,chain=0,miss=0,word='',pos=0,bag=[],tap=-200,best=0
-try{best=Number(localStorage.fridayBest)||0}catch{}
-$('best').textContent=best
-function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
-const cat=[
-'##       ##',
-'#p#     #p#',
-'#pp#####pp#',
-'#wwwwwwwww#',
-'#w#wwwww#w#',
-'#w#wwpww#w#',
-'#www###www#',
-' #wwwwwww# ',
-' #wwwwwww# ',
-' #wwwwwww# ']
-function draw(t){
-let sky=c.createLinearGradient(0,0,0,74)
-;['#29255e','#724a9e','#ed7797','#ffbd82'].forEach((v,i)=>sky.addColorStop(i/3,v))
-rect(0,0,320,84,sky)
-for(let i=0;i<42;i++)if(Math.sin(i+t/630)>-.4)rect(i*73%320,i*17%33,1,1,'#ffefda')
-for(let y=-10;y<=10;y++){let r=Math.round(Math.sqrt(100-y*y));rect(257-r,32+y,r*2,1,'#ffe2a4')}
-for(let j=0;j<2;j++)for(let i=0;i<24;i++){
-let x=i*15-j*6,h=12+(i*37+j*11)%26+10*(1-j),color=j?'#25234c':'#533978'
-rect(x,75-h,14,h,color);rect(x+4,71-h,2,5,color)
-for(let k=0;k<15;k++)if((i*7+k*13)%9<4)rect(x+2+k%3*4,78-h+Math.floor(k/3)*5,2,2,k%3?'#9474bb':'#ffbc87')}
-for(let x of [45,278])rect(x,0,5,75,'#171931')
-rect(0,73,320,11,'#19192e');rect(0,73,320,3,'#ac627a')
-let bounce=t-tap<95?2:0
-cat.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=' ')rect(126+x*4,33+y*4+bounce,4,4,({'#':'#191931',w:'#fff0d6',p:'#ff9388'})[v])}))
-rect(159,49,43,24,'#151831');rect(161,51,39,20,'#535581');rect(143,70,53,3,'#9295ca')
-rect(177,59,6,5,'#66f7d2');rect(179,57,2,2,'#66f7d2')
-rect(137,67+bounce,11,5,'#fff0d6');rect(214,62,14,11,'#ffbe64');rect(228,64,3,6,'#ffbe64')
-for(let i=0;i<4;i++)rect(219+Math.round(Math.sin(t/400+i)),58-i*3,2,2,'#ffffff88')
-if(live){let left=Math.max(0,end-t);$('time').textContent=(left/1000).toFixed(1);$('bar').style.transform='scaleX('+left/30000+')';if(!left)finish()}
-requestAnimationFrame(draw)}
-requestAnimationFrame(draw)
-const words=['git pr bug fix api test jira push code log','merge slack build query cloud cache react deploy review branch commit server docker python ticket','rollback pipeline conflict hotfix frontend backend database timeout release monitor incident backlog']
-function next(){
-if(!bag.length||count===3||count===10)bag=words[count<3?0:count<10?1:2].split(' ')
-word=bag.splice(Math.floor(Math.random()*bag.length),1)[0];pos=0
-$('msg').textContent=count+'単語クリア　'+(count<3?'「軽微な修正です」':count<7?'「ローカルでは動いてます」':count<10?'「あとひとつだけお願い！」':count<15?'定時退社確定！':'伝説のエンジニア！')
-show()}
-function show(){$('typed').textContent=word.slice(0,pos);$('rest').textContent=word.slice(pos);$('score').textContent=points;$('combo').textContent=chain}
-function start(){if(live)return;live=true;end=performance.now()+30000;points=count=miss=chain=0;bag=[];$('start').hidden=true;$('hint').hidden=false;next()}
-function finish(){live=false;best=Math.max(best,points);$('best').textContent=best;try{localStorage.fridayBest=best}catch{}
-$('msg').textContent=count+'単語 ・ '+miss+'ミス ・ '+points+'点'
-$('typed').textContent=count>=15?'伝説のエンジニア':count>=10?'定時退社！':'残業にゃ…';$('rest').textContent=''
-$('start').hidden=false;$('start').textContent='↻ 再挑戦　[Space]';$('hint').hidden=true}
-$('start').onclick=start
-window.addEventListener('keydown',e=>{
-if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
-if(e.code==='Space'){e.preventDefault();if(!live)start();return}
-if(!live||performance.now()>=end||!/^[a-z]$/i.test(e.key))return
-tap=performance.now()
-if(e.key.toLowerCase()===word[pos]){points+=10+Math.min(chain,20);chain++;if(++pos===word.length){count++;points+=50;next();return}}
-else{chain=0;miss++;let w=$('word');w.classList.remove('bad');void w.offsetWidth;w.classList.add('bad')}
-show()})
-</script></html>
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101123" />
+    <title>FRIDAY DEPLOY — 金曜デプロイ！</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
