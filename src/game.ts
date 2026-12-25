@@ -139,6 +139,8 @@ export function simulation(item: number) {
 }
 export type Metric = ReturnType<ReturnType<typeof simulation>>;
 export type RecordData = {
+  custom?: string[];
+  match?: boolean;
   seed: number;
   item: number;
   skill: number;

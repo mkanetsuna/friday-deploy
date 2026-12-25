@@ -6,27 +6,52 @@
     "test": "vitest run src",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "wasm": "rustc engine/pod.rs --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=s -C strip=symbols -o src/pod.wasm",
+    "catalog": "storybook dev -p 6006",
+    "mutate": "stryker run"
   },
   "keywords": [],
   "author": "",
   "type": "module",
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
+    "@mlc-ai/web-llm": "^0.2.89",
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/sdk-trace-base": "^2.12.2",
+    "fflate": "^0.8.4",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^1.96.0",
+    "monaco-editor": "^0.53.0",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "rxjs": "^7.8.2",
     "three": "^0.188.0",
+    "xstate": "^5.33.5",
     "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",
+    "@storybook/react-vite": "^11.1.0",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "fast-check": "^5.0.1",
     "prettier": "^3.10.3",
+    "storybook": "^11.1.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "minimatch": "11.0.23"
   }
 }

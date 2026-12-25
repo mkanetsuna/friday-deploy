@@ -15,59 +15,12 @@ import {
   alphabet,
 } from "./store";
 import "./style.css";
+import { Banner } from "./Match";
+import { Desktop } from "./Desktop";
+import { useDesk, launch } from "./windows";
+import { useCluster } from "./cluster";
 const set = useGame.setState;
 const digits = (n: number) => n.toLocaleString("en-US");
-function Chart({
-  data,
-  name,
-  color,
-  label,
-  unit,
-}: {
-  data: Metric[];
-  name: "cpu" | "error" | "latency";
-  color: string;
-  label: string;
-  unit: string;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current!.getContext("2d")!,
-      vals = data.map((d) => d[name]),
-      max = Math.max(
-        name === "latency" ? 210 : name === "error" ? 6 : 68,
-        ...vals,
-      );
-    c.clearRect(0, 0, 440, 100);
-    c.strokeStyle = "#30344d";
-    c.lineWidth = 1;
-    for (let i = 0; i < 440; i += 44) c.strokeRect(i, 0, 44, 99);
-    const grad = c.createLinearGradient(0, 0, 0, 100);
-    grad.addColorStop(0, color + "55");
-    grad.addColorStop(1, color + "04");
-    c.beginPath();
-    vals.forEach((v, i) => c.lineTo(i * 10, 95 - (v / max) * 89));
-    c.strokeStyle = color;
-    c.lineWidth = 3;
-    c.stroke();
-    c.lineTo(440, 100);
-    c.lineTo(0, 100);
-    c.fillStyle = grad;
-    c.fill();
-  }, [data]);
-  return (
-    <div className="chart">
-      <div className="flex justify-between items-center">
-        {label}
-        <b style={{ color }}>
-          {data.at(-1)![name]}
-          <small>{unit}</small>
-        </b>
-      </div>
-      <canvas ref={ref} width="440" height="100" />
-    </div>
-  );
-}
 function share() {
   const { run: r, item, daily } = useGame.getState(),
     c = document.createElement("canvas");
@@ -178,6 +131,10 @@ function Panel() {
         {tab === tabs[3] && (
           <>
             <p>
+              下のドックから各アプリを開けます。タイトルバーをドラッグして移動、右下をドラッグしてサイズ変更。初代は
+              Browser にあります。
+            </p>
+            <p>
               英数入力で表示された単語をタイプ。Enter
               は不要です。30秒で10語なら定時退社、15語で伝説のエンジニア。Esc
               で中断できます。
@@ -203,6 +160,9 @@ function Panel() {
   );
 }
 function App() {
+  const outage = useCluster(
+    (s) => s.chaos > 0 || s.rows.some((p) => p.status !== "Running"),
+  );
   const s = useGame(),
     { profile: p, run: r, phase, metrics, daily } = s,
     m = metrics.at(-1)!,
@@ -214,82 +174,12 @@ function App() {
     best = daily ? p.daily[today()] || 0 : p.best;
   const acc = r.hits ? Math.round((100 * r.hits) / (r.errors + r.hits)) : 0;
   return (
-    <main>
-      <header className="flex justify-between items-center">
-        <div className="brand">
-          <svg width="38" height="34" viewBox="0 0 19 17" fill="currentColor">
-            <path d="M1 1h3v2h2v2h7V3h2V1h3v6h1v7h-2v2H2v-2H0V7h1z" />
-            <path fill="#121525" d="M4 8h2v3H4zm9 0h2v3h-2zm-5 3h3v2H8z" />
-          </svg>
-          FRIDAY<span>DEPLOY</span>
-        </div>
-        <nav className="flex items-center gap-2">
-          {tabs.map((t) => (
-            <button key={t} disabled={active} onClick={() => set({ tab: t })}>
-              {t}
-            </button>
-          ))}
-          <button
-            aria-label="効果音"
-            onClick={() => {
-              set({ audio: !s.audio });
-              tone();
-            }}
-          >
-            {s.audio ? "♪ ON" : "♪ OFF"}
-          </button>
-        </nav>
-      </header>
-      <div className="ribbon flex justify-between items-center">
-        <div>
-          <strong className={m.down ? "red" : ""}>
-            ● {m.down ? "INCIDENT" : "PRODUCTION"}
-          </strong>
-          　<span>ap-northeast-1</span>
-        </div>
-        <div>
-          LV.{1 + Math.floor(p.xp / 100)}　{gear[item]}　
-          <b>★ BEST {digits(best)}</b>
-        </div>
-      </div>
-      <div className="layout">
-        <aside className="box left">
-          <h2>
-            <em>⌁</em> Metrics <small>LIVE</small>
-          </h2>
-          <Chart
-            data={metrics}
-            label="CPU 使用率"
-            name="cpu"
-            color="#62edcc"
-            unit="%"
-          />
-          <Chart
-            data={metrics}
-            label="レイテンシ"
-            name="latency"
-            color="#b99bff"
-            unit="ms"
-          />
-          <Chart
-            data={metrics}
-            label="エラー率"
-            name="error"
-            color="#ff829a"
-            unit="%"
-          />
-          <div className="pods">
-            PODS　{m.pods} / 16
-            <div className="flex gap-1 mt-2">
-              {Array.from({ length: 16 }, (_, i) => (
-                <i key={i} className={i < m.pods ? "on" : ""} />
-              ))}
-            </div>
-          </div>
-        </aside>
-        <section className={"center box " + (m.down ? "danger" : "")}>
+    <>
+      <Desktop tabs={tabs}>
+        {" "}
+        <section className={"center box " + (m.down || outage ? "danger" : "")}>
           <div className="relative">
-            <SceneView tap={s.tap} danger={m.down > 0} />
+            <SceneView tap={s.tap} danger={m.down > 0 || outage} />
             <div className="clock">
               FRI　{end ? "18:00" : "17:59"}:
               {String(
@@ -319,13 +209,14 @@ function App() {
               </div>
             ))}
           </div>
+          <Banner />
           <div className="play">
             {active ? (
               <>
                 <p>
                   {phase === "replay"
                     ? "▶ REPLAY"
-                    : m.down
+                    : m.down || outage
                       ? "⚠ 障害発生中！ 正しい入力で復旧"
                       : r.words >= 10
                         ? "定時退社確定！ 15語で伝説へ"
@@ -366,9 +257,26 @@ function App() {
                 </p>
                 <strong>{s.unlocked.join(" ／ ")}</strong>
                 <div className="flex gap-2 justify-center mt-3">
-                  <button className="primary" onClick={() => start()}>
-                    再挑戦
-                  </button>
+                  {s.match ? (
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        stop();
+                        launch(14);
+                      }}
+                    >
+                      Link に戻る
+                    </button>
+                  ) : (
+                    <button
+                      className="primary"
+                      onClick={() =>
+                        start(undefined, s.practice ? s.words : undefined)
+                      }
+                    >
+                      再挑戦
+                    </button>
+                  )}
                   <button onClick={share}>画像保存</button>
                   <button onClick={stop}>戻る</button>
                 </div>
@@ -401,80 +309,45 @@ function App() {
             )}
           </div>
         </section>
-        <aside className="right flex flex-col gap-4">
-          <div className="box">
-            <h2>
-              <em>#</em> incident-room
-            </h2>
-            {s.chat.map(([name, line], i) => (
-              <div className="message" key={i}>
-                <div className={"avatar " + name}>{name.slice(0, 1)}</div>
-                <div>
-                  <b>{name}</b>
-                  <p>{line}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="box grow">
-            <h2>
-              <em>◈</em> Services <small>{6 - m.down}/6</small>
-            </h2>
-            {services.map((a, i) => (
-              <div className="service" key={a}>
-                {a}
-                <strong className={i < m.down ? "red" : ""}>
-                  {i < m.down ? "● DOWN" : "● OK"}
-                </strong>
-              </div>
-            ))}
-          </div>
-        </aside>
-      </div>
-      <div className="terminal box">
-        <h2>{end ? "≡ Postmortem" : ">_ Terminal"}</h2>
-        <div>
-          {end ? (
-            <>
-              <div>
-                影響　最大 {s.peak} サービス停止　／　入力ミス {r.errors} 回
-              </div>
-              <div>
-                {s.peak
-                  ? "DB接続の枯渇を検知。連続ミスに注意。"
-                  : "サービス停止なし。"}
-                {r.words < 10
-                  ? "次回はあと" + (10 - r.words) + "語で目標達成。"
-                  : "目標達成！"}
-              </div>
-            </>
-          ) : (
-            s.logs.map((l, i) => <div key={i}>{l}</div>)
-          )}
+        <div className="statusline">
+          <span>
+            LV.{1 + Math.floor(p.xp / 100)}　{gear[item]}
+          </span>
+          <b>★ BEST {digits(best)}</b>
         </div>
-      </div>
-      <footer>
-        {s.offlineError ? "オフライン機能が使えません。 " : ""}
-        {s.warn
-          ? "保存できないため、記録はこのタブのみ有効です。"
-          : daily
-            ? "DAILY　" + today() + "　 /　装備・スキル無効"
-            : "英数入力でプレイ　 /　ESC で中断　 /　15語で伝説のエンジニア"}
-      </footer>
+        {end && (
+          <div className="report">
+            障害報告　最大 {s.peak} サービス停止 ／ ミス {r.errors} 回<br />
+            {s.peak
+              ? "DB接続の枯渇を検知。連続ミスに注意。"
+              : "サービス停止なし。"}
+          </div>
+        )}
+        {s.warn && <p>保存できません。記録はこのタブのみ有効です。</p>}
+        {s.offlineError && <p>オフライン機能が使えません。</p>}
+      </Desktop>
       {s.tab && <Panel />}
-    </main>
+    </>
   );
 }
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (
+    (e.target as HTMLElement).closest(
+      "input,textarea,select,[contenteditable]",
+    ) ||
+    e.isComposing
+  )
+    return;
   const s = useGame.getState();
   if (s.tab) {
     if (e.key === "Escape") set({ tab: "" });
     return;
   }
+  if (useDesk.getState().order.at(-1) !== 0) return;
   if (e.code === "Space") {
     e.preventDefault();
-    start();
+    if (!s.match && !s.practice) start();
   } else if (e.key === "Escape" && s.phase !== "idle") stop();
   else if (e.key.length === 1) type(e.key.toLowerCase());
 });

@@ -1,3 +1,5 @@
+import { telemetry, resetCluster } from "./cluster";
+import { work } from "./company";
 import { create } from "zustand";
 import {
   initial,
@@ -37,6 +39,8 @@ const initialState = {
   phase: "idle" as "idle" | "play" | "replay" | "end",
   tab: "",
   daily: false,
+  match: false,
+  practice: false,
   audio: false,
   run: initial(),
   words: deck(12),
@@ -101,20 +105,28 @@ let worker: Worker,
   frame = 0,
   sessions = 0;
 export const alphabet = "abcdefghijklmnopqrstuvwxyz";
-export function start(replay?: RecordData) {
+export function start(
+  replay?: RecordData,
+  practice?: string[],
+  matchSeed?: number,
+) {
   const s = get();
   if (!s.ready || s.phase === "play" || s.phase === "replay") return;
-  const daily = replay?.daily ?? s.daily,
+  const daily = matchSeed != null || (replay?.daily ?? (s.daily && !practice)),
     date = today();
   record = replay ?? {
     date,
     daily,
-    seed: daily
-      ? Number(date.replaceAll("-", ""))
-      : Math.floor(Math.random() * 2 ** 32),
+    custom: practice,
+    match: matchSeed != null,
+    seed:
+      matchSeed ??
+      (daily
+        ? Number(date.replaceAll("-", ""))
+        : Math.floor(Math.random() * 2 ** 32)),
     keys: [],
-    item: daily ? 0 : s.profile.item,
-    skill: daily ? 0 : s.profile.skill,
+    item: daily || practice ? 0 : s.profile.item,
+    skill: daily || practice ? 0 : s.profile.skill,
     run: initial(),
   };
   const { item, skill, seed } = record;
@@ -122,10 +134,12 @@ export function start(replay?: RecordData) {
     phase: replay ? "replay" : "play",
     item,
     skill,
-    daily,
+    match: !!record.match,
+    practice: !!record.custom,
+    daily: record.match ? false : daily,
     tab: "",
     run: initial(),
-    words: deck(seed),
+    words: record.custom ?? deck(seed),
     left: duration(item),
     metrics: base,
     chat: messages,
@@ -135,12 +149,14 @@ export function start(replay?: RecordData) {
     mistake: false,
     selected: 0,
   });
+  resetCluster(true);
   worker?.terminate();
   worker = new Worker(new URL("./worker.ts", import.meta.url), {
     type: "module",
   });
   worker.postMessage({ reset: true, item });
   worker.onmessage = ({ data: m }: { data: Metric }) => {
+    telemetry.next(m);
     const s = get(),
       prev = s.metrics.at(-1)!.down;
     const event =
@@ -223,6 +239,7 @@ export function type(key: string) {
 }
 export function stop() {
   cancelAnimationFrame(frame);
+  resetCluster();
   worker?.terminate();
   const s = get(),
     p = s.profile;
@@ -234,6 +251,8 @@ export function stop() {
     update({ ...p, awards: [...p.awards, awards[6]] });
   set({
     phase: "idle",
+    match: false,
+    practice: false,
     run: initial(),
     left: 30000,
     metrics: base,
@@ -251,6 +270,11 @@ function finish() {
     set({ unlocked: ["リプレイ終了 · 記録対象外"] });
     return;
   }
+  if (record.custom || record.match) {
+    set({ unlocked: [record.custom ? "トレーニング完了" : "通信プレイ終了"] });
+    return;
+  }
+  work(r);
   record.run = r;
   const flags = [
     true,

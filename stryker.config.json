@@ -1,0 +1,14 @@
+{
+  "testRunner": "vitest",
+  "vitest": { "dir": "src" },
+  "mutate": ["src/game.ts"],
+  "ignorePatterns": [
+    "docs/**",
+    "dist/**",
+    "node_modules/**",
+    "storybook-static/**"
+  ],
+  "concurrency": 2,
+  "reporters": ["clear-text", "html"],
+  "timeoutMS": 3000
+}
